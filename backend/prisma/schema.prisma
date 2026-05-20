@@ -1,0 +1,125 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum PurdueLevel {
+  LEVEL_0
+  LEVEL_1
+  LEVEL_2
+  LEVEL_3
+  LEVEL_4
+  LEVEL_5
+}
+
+enum ComplianceStatus {
+  COMPLIANT
+  NON_COMPLIANT
+  IN_PROGRESS
+  QUARANTINED
+}
+
+enum SopStep {
+  ESD_CONFIRMATION
+  DISASSEMBLY
+  CLONE_PROGRESS
+  DOMAIN_JOIN
+}
+
+model Asset {
+  id                String           @id @default(uuid())
+  serialNumber      String           @unique
+  hostname          String
+  manufacturer      String
+  model             String
+  purdueLevel       PurdueLevel      @default(LEVEL_3)
+  ramSize           String
+  ssdModel          String
+  osVersion         String
+  complianceStatus  ComplianceStatus @default(NON_COMPLIANT)
+  urgencyScore      Int              @default(0)
+  lastSyncXensam    DateTime?
+  lastChecked       DateTime?
+  userId            String?
+  user              User?            @relation(fields: [userId], references: [id])
+  sopSessions       SopSession[]
+  backupTasks       BackupTask[]
+  servicenowRecords  ServiceNowRecord[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+}
+
+model User {
+  id                String       @id @default(uuid())
+  username          String       @unique
+  email             String
+  displayName       String
+  department        String
+  assets            Asset[]
+  backupTasks       BackupTask[]
+  scheduledSessions SchedulingSession[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+}
+
+model SchedulingSession {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  scheduledDate DateTime
+  durationMin   Int      @default(60)
+  notes         String?
+  status        String   @default("SCHEDULED")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model BackupTask {
+  id           String   @id @default(uuid())
+  assetId      String
+  asset        Asset    @relation(fields: [assetId], references: [id])
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  scanPath     String
+  foldersApproved String[]
+  rotExcluded  String[]
+  status       String   @default("PENDING")
+  completedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SopSession {
+  id                String       @id @default(uuid())
+  assetId           String
+  asset             Asset        @relation(fields: [assetId], references: [id])
+  technicianId      String
+  esdConfirmed      Boolean      @default(false)
+  currentStep       SopStep      @default(ESD_CONFIRMATION)
+  disassemblyModel  String?
+  cloneProgress     Int          @default(0)
+  cloneStatus       String       @default("IDLE")
+  domainJoined      Boolean      @default(false)
+  bitlockerPinSet   Boolean      @default(false)
+  commandsLog       String[]
+  completedAt       DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+}
+
+model ServiceNowRecord {
+  id              String   @id @default(uuid())
+  assetId         String
+  asset           Asset    @relation(fields: [assetId], references: [id])
+  importSetId     String?
+  pdfBase64       String?
+  signatureData   String?
+  syncStatus      String   @default("PENDING")
+  syncedAt        DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

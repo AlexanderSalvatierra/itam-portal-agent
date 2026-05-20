@@ -1,0 +1,45 @@
+# Dependencias
+node_modules/
+.env
+.env.local
+.env.*.local
+
+# Builds
+dist/
+build/
+*.log
+
+# Base de datos local
+*.db
+*.sqlite
+*.sqlite-journal
+
+# Archivos de IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Archivos de sistema operativo
+.DS_Store
+Thumbs.db
+
+# Certificados y claves SSL
+*.pem
+*.key
+*.crt
+*.p12
+
+# Respaldos y logs temporales
+backups/
+*.tmp
+*.temp
+
+# Datos de usuario (NUNCA subir)
+C:\Users\*
+/mock-data/real-users.json
+
+# Credenciales de ServiceNow y Xensam
+*credentials*
+*secret*
+*key*

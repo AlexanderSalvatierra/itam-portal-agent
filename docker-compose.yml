@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: itam
+      POSTGRES_PASSWORD: itam_secret
+      POSTGRES_DB: orquestador_itam
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U itam -d orquestador_itam"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_URL: "postgresql://itam:itam_secret@postgres:5432/orquestador_itam"
+      XENSAM_API_URL: "https://api.xensam.mock/v1"
+      SERVICENOW_INSTANCE_URL: "https://americas.service-now.mock"
+      SERVICENOW_IMPORT_SET_ENDPOINT: "/api/now/import/sn_itam_asset_import"
+      JWT_SECRET: "dev-secret-change-in-production"
+      PORT: "4000"
+      NODE_ENV: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: "http://backend:4000/api"
+      VITE_WS_URL: "ws://backend:4000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
